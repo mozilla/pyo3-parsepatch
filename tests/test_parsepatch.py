@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import copy
 import os
 import pytest
 import rs_parsepatch as pp
@@ -25,37 +24,28 @@ def get_patch():
             yield patch
 
 
-def read(patch):
-    counts = pp.get_counts(patch)
+def check_diffs(patch):
     diffs = pp.get_diffs(patch)
     lines = pp.get_lines(patch)
+    counts = pp.get_counts(patch)
 
-    # compare counts & diffs
-    assert len(diffs) == len(counts)
-    for count, ppd in zip(counts, diffs):
-        diff = copy.deepcopy(ppd)
-        del diff["lines"]
-        diff.update({"added_lines": 0, "deleted_lines": 0})
-        for n, o, _ in ppd["lines"]:
-            if n is None:
-                diff["added_lines"] += 1
-            elif o is None:
-                diff["deleted_lines"] += 1
-        assert diff == count
+    assert len(diffs) == len(lines) == len(counts)
+    for diff, line, count in zip(diffs, lines, counts):
+        metadata = diff.copy()
+        changes = metadata.pop("lines")
+        added = [new for old, new, _ in changes if old is None]
+        deleted = [old for old, new, _ in changes if new is None]
+        assert line == {**metadata, "added_lines": added, "deleted_lines": deleted}
+        assert count == {
+            **metadata,
+            "added_lines": len(added),
+            "deleted_lines": len(deleted),
+        }
+    return diffs
 
-    # compare lines & diffs
-    assert len(diffs) == len(lines)
-    for line, ppd in zip(lines, diffs):
-        diff = copy.deepcopy(ppd)
-        del diff["lines"]
-        diff.update({"added_lines": [], "deleted_lines": []})
-        for n, o, _ in ppd["lines"]:
-            if n is None:
-                diff["added_lines"].append(o)
-            elif o is None:
-                diff["deleted_lines"].append(n)
-        assert diff == line
 
+def read(patch):
+    diffs = check_diffs(patch)
     if not isinstance(patch, str):
         patch = patch.decode("utf-8")
 
@@ -138,3 +128,43 @@ def test_invalid_str():
     patch = "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n+\ud800\n"
     with pytest.raises(UnicodeEncodeError):
         pp.get_diffs(patch)
+
+
+def test_git_renames():
+    # Issue #139: Git renames with and without content changes.
+    patch = """\
+diff --git a/old b/new
+similarity index 100%
+rename from old
+rename to new
+diff --git a/noop b/noop
+new file mode 100644
+index 0000000..e69de29
+diff --git a/bob b/bobles
+similarity index 50%
+rename from bob
+rename to bobles
+index 696fb6b..69e5bf7 100644
+--- a/bob
++++ b/bobles
+@@ -1 +1,2 @@
+ bob
++les
+"""
+    defaults = {
+        "new": False,
+        "deleted": False,
+        "copied_from": None,
+        "renamed_from": None,
+        "modes": {},
+        "binary": False,
+    }
+    noop = {**defaults, "filename": "noop", "new": True, "modes": {"new": 0o100644}}
+    edited = {**defaults, "filename": "bobles", "renamed_from": "bob"}
+    lines = [(1, 1, b"bob"), (None, 2, b"les")]
+    assert check_diffs(patch) == [
+        {**defaults, "filename": "new", "renamed_from": "old", "lines": []},
+        {**noop, "lines": []},
+        {**edited, "lines": lines},
+    ]
+    assert pp.get_diffs(patch, hunks=True)[2] == {**edited, "hunks": [lines]}

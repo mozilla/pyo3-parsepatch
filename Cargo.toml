@@ -14,7 +14,7 @@ name = "rs_parsepatch"
 crate-type = ["cdylib"]
 
 [dependencies]
-parsepatch = "0.3"
+parsepatch = "0.3.3"
 
 [dependencies.pyo3]
 version = "0.30"
