@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "rs_parsepatch"
-version = "0.4.9"
+version = "0.4.10"
 description = "Parse Mercurial and Git patches (Python wrapper for the parsepatch Rust crate)"
 readme = "README.md"
 license = "MPL-2.0"
