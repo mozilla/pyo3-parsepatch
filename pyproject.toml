@@ -5,8 +5,12 @@ build-backend = "maturin"
 [project]
 name = "rs_parsepatch"
 version = "0.4.9"
-classifier = [
-    "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)",
+description = "Parse Mercurial and Git patches (Python wrapper for the parsepatch Rust crate)"
+readme = "README.md"
+license = "MPL-2.0"
+requires-python = ">=3.10"
+maintainers = [{ email = "cdenizet@mozilla.com" }]
+classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -17,5 +21,6 @@ classifier = [
     "Programming Language :: Python",
     "Programming Language :: Rust",
 ]
-project-url = { homepage = "https://github.com/mozilla/pyo3-parsepatch" }
-maintainer-email = "cdenizet@mozilla.com"
+
+[project.urls]
+Homepage = "https://github.com/mozilla/pyo3-parsepatch"
